@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AFCSC Senior Course 48 Results Manager</title>
+<style>
+:root{font-family:Arial,Helvetica,sans-serif;color:#1b2735;background:#f2f5f8}*{box-sizing:border-box}
+body{margin:0;padding:18px}.wrap{max-width:1200px;margin:auto}
+header{background:#173657;color:white;padding:22px;border-radius:13px;margin-bottom:15px}
+h1{margin:0 0 6px;font-size:clamp(22px,4vw,31px)}header p{margin:0;color:#d9e5f0}
+.panel{background:white;border:1px solid #dce3eb;border-radius:12px;padding:16px;margin:13px 0;box-shadow:0 2px 7px #142d4e0a}
+h2{margin:0 0 12px;font-size:21px}h3{margin:18px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:11px}
+label{font-size:13px;font-weight:700;color:#4a5a6d;display:block;margin-bottom:5px}
+input,select{width:100%;padding:10px;border:1px solid #bdc9d6;border-radius:7px;font-size:15px;background:white;color:#182433}
+input:focus,select:focus{outline:2px solid #9bc4ed;border-color:#5787b7}
+button{border:1px solid #bac7d5;background:white;color:#173657;border-radius:8px;padding:10px 13px;font-weight:700;cursor:pointer}
+button.primary{background:#173e66;color:white;border-color:#173e66}button.danger{color:#9b2525;border-color:#d7aaaa}
+button:disabled{opacity:.4;cursor:not-allowed}
+.actions,.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tabs button.active{background:#173e66;color:white;border-color:#173e66}
+.hint{color:#5b6a7c;font-size:13px;line-height:1.5}.notice{padding:10px;background:#eef4fa;border-radius:8px;color:#31516f;font-size:13px;margin-top:10px}
+table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:8px 7px;border-bottom:1px solid #e3e8ee;text-align:left;vertical-align:middle;font-size:13px}
+th{background:#f4f7fa;color:#43546a;position:sticky;top:0}
+td input{min-width:100px;padding:8px}.course{font-weight:600}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-top:14px}
+.metric{background:#f1f5f9;padding:12px;border-radius:8px}.metric small{display:block;color:#64748b;margin-bottom:4px}.metric strong{font-size:20px}
+.scroll{overflow:auto;max-height:65vh}.muted{color:#6b7788}.good{color:#206342;font-weight:700}.bad{color:#a12c2c;font-weight:700}
+#finalPanel{display:none}.adminline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.adminline label{margin:0}footer{text-align:center;color:#68788a;font-size:12px;margin:22px}
+@media(max-width:620px){body{padding:9px}.panel{padding:11px}th,td{font-size:12px;padding:7px 5px}}
+@media print{
+ body{background:white;padding:0}.wrap{max-width:none}header,.no-print,#entryPanel,#candidatePanel,#rankingPanel,footer{display:none!important}
+ #finalPanel{display:block!important}.panel{box-shadow:none;border:0;padding:0}
+ table{font-size:10px}th,td{font-size:10px;padding:4px;border:1px solid #aaa}
+ th{position:static}.term-print{break-inside:avoid}.print-title{display:block!important}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#173657">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+}
+</script>
+</head>
+<body><div class="wrap">
+<header><h1>AFCSC Senior Course 48 Results Manager</h1><p>Candidate records · Weighted assessment results · Class ranking · Result exports</p></header>
+
+<section class="panel" role="note" aria-label="Important disclaimer" style="border:2px solid #b7791f;background:#fffaf0">
+<strong style="color:#8a4b08">IMPORTANT DISCLAIMER — INFORMAL TRACKER ONLY</strong>
+<p style="margin:8px 0 0;line-height:1.55">This application generates unofficial, indicative results for personal record-keeping and grade tracking only. The figures and grades produced must not be represented as, or relied upon in lieu of, the official results or grades issued by the Armed Forces Command and Staff College (AFCSC) or the competent College authority. The exact weighted points assigned by the College to individual exercises and assessments are not conclusively known to the users of this tracker and may be amended, adjusted or otherwise determined at the discretion of the appropriate authority. Consequently, the calculations in this application are based solely on the weighting figures currently entered by the user and may differ from the College's official calculations. Only results formally released or confirmed by the College are authoritative.</p>
+</section>
+
+<section class="panel no-print" id="candidatePanel">
+<h2>Candidate biodata and identification</h2>
+<div class="grid">
+<div><label for="candidateSelect">Select candidate record</label><select id="candidateSelect"><option value="">— Select candidate —</option></select></div>
+<div><label for="candName">Full name</label><input id="candName" placeholder="Candidate's full name"></div>
+<div><label for="candNumber">Service / identification number</label><input id="candNumber" placeholder="Service number or unique ID"></div>
+<div><label for="candService">Service / organisation</label><input id="candService" placeholder="e.g. Nigerian Army"></div>
+<div><label for="candUnit">Unit / formation (optional)</label><input id="candUnit" placeholder="Unit or formation"></div>
+</div>
+<div class="actions"><button class="primary" id="saveCandidate">Save / update candidate</button><button id="newCandidate">New candidate</button><button class="danger" id="deleteCandidate">Delete candidate</button></div>
+<div class="hint" id="candidateMessage">Create or select a candidate before entering assessment results.</div>
+</section>
+
+<section class="panel no-print">
+<div class="adminline"><h2 style="margin:0">Administration</h2><label><input id="adminMode" type="checkbox" style="width:auto;vertical-align:middle"> Enable administrative editing</label></div>
+<p class="hint">Submitted candidate results are locked against ordinary editing. Enable administrative editing to correct biodata or assessment entries. This is a local browser control, not password-protected access control.</p>
+<div class="notice">Data is saved in this browser on this device. Use the Excel-compatible export regularly to keep an external backup. Clearing browser data may erase locally stored records.</div>
+</section>
+
+<section class="panel no-print" id="entryPanel">
+<h2 id="termTitle">Term One</h2>
+<p class="hint">Enter a score from 0 to 100 to a maximum of 3 decimal places, or enter a grade code (A, B+, B, C+, HC, C, LC, C−, F). If only a grade is known, the minimum score in that grade band is assigned. The weighted average is calculated from weighted points earned divided by total course weighted points.</p>
+<div class="tabs" id="termTabs"></div>
+<div class="scroll"><table><thead><tr><th>No.</th><th>Course / assessment</th><th>Weighted points</th><th>Input score / grade</th><th>Score used</th><th>Grade</th><th>Weighted points earned</th></tr></thead><tbody id="courseRows"></tbody></table></div>
+<div id="validation" class="bad"></div><div class="metrics" id="termMetrics"></div>
+<div class="actions"><button id="clearTerm">Clear term entries</button><button class="primary" id="saveTerm">Save term result</button><button class="primary" id="nextTerm">Proceed to next term</button><button class="primary" id="compile">Compile / submit final result</button></div>
+<p class="hint" id="termStatus"></p>
+</section>
+
+<section class="panel no-print" id="rankingPanel">
+<h2>Class ranking</h2><p class="hint">Candidates with complete results are ranked by overall weighted average. Equal averages receive the same rank.</p>
+<div class="scroll"><table><thead><tr><th>Rank</th><th>Candidate</th><th>Service / ID</th><th>Overall average</th><th>Grade</th><th>Status</th></tr></thead><tbody id="rankingRows"></tbody></table></div>
+<div class="actions"><button id="exportExcel" class="primary">Export all results to Excel-compatible CSV</button><button id="exportRank">Export class ranking CSV</button></div>
+</section>
+
+<section class="panel" id="finalPanel">
+<h2 class="no-print">Candidate detailed result sheet</h2>
+<div id="finalPreview"></div>
+<div class="actions no-print"><button class="primary" id="printPdf">Print / Save as PDF</button><button id="backToEntry">Return to entries</button></div>
+</section>
+<footer>AFCSC Senior Course 48 · Results Manager · Version 2.0</footer>
+</div>
+<script>
+const terms=[
+{name:"TERM ONE",courses:[
+["ENGLISH PROFICIENCY TEST",2.5],["COMPUTER PROFICIENCY TEST",2.5],["EX OLEKU 1 RIC",30],["EX MINUTES OF A MEETING 1 RIC",30],["EX SHORT TALK",10],["EX CRITICAL THINKING",7.5],["EX CRITICAL REFLECTION",5],["EX MILITARY LEADERSHIP PRESENTATION",20],["TRI SVC QUIZ",15],["DS UWT",2],["CI",1],["MESS ACTIVITY",1],["PT/SPORT",1]]},
+{name:"TERM TWO",courses:[
+["TRG FOR WAR QUIZ",15],["TRG EX 1",10],["TRG EX 2",10],["TRG EX 3",30],["TRG EX 4",10],["TRG EX 5",10],["EX YANKAN BAYA",20],["EX KARIN ILIMI",20],["CSS STAFF CHECK RIC",20],["SVC PAPER 1",20],["LOGISTICS QUIZ",10],["LOGISTICS PRESENTATION",15],["LOG IPB MAPEX",10],["BATTLE MAP MARKING",10],["DS UWT",2],["CI",1],["MESS ACTIVITY",1],["PT/SPORT",1]]},
+{name:"TERM THREE",courses:[
+["TACTICS QUIZ",15],["EX EAGLE SWEEP",30],["DEF TEWT",10],["ADV TEWT",10],["CTCOIN TEWT",10],["RIVER CROSSING TEWT",10],["DELIB ATTK TEWT",10],["EX IMONGU DOO",15],["STABILITY OPS MAPEX",10],["OPS VISIT",15],["BDE OPO",20],["SVC PAPER 2",20],["DS UWT",2],["CI",1],["MESS ACTIVITY",1],["PT/SPORT",1]]},
+{name:"TERM FOUR",courses:[
+["EX OIL SAFE",10],["EX RIVER TIGER",10],["EX OLEKU 2 RIC",30],["EX BRIGHT START",10],["EX NIGERIA STUDY TOUR",20],["EX HASKE BIYU",20],["EX MILITARY HISTORY AND CAMPAIGN ANALYSIS",15],["EX DIVERSITY QUIZ/CTCOIN",15],["DS UWT",2],["CI",1],["MESS ACTIVITY",1],["PT/SPORT",1]]},
+{name:"TERM FIVE",courses:[
+["EX EXECUTIVE SUMMARY RIC",20],["EX MINUTES OF A MEETING 2 RIC",30],["EX AFRICA STUDY TOUR",25],["EX SEA LION",35],["EX WORLD AFFAIRS MONITORING",25],["EX PSYCHOLOGY AND PROFESSIONAL ETHOS OF MIL STAFF WORK QUIZ",5],["EX TECHNOLOGY AND FUTURE WARFARE QUIZ",2],["EX INTERNATIONAL DAY",15],["DS UWT",2],["CI",1],["MESS ACTIVITY",1],["PT/SPORT",1]]}
+];
+const grades=[{code:"A",min:85,label:"Outstanding"},{code:"B+",min:75,label:"Excellent"},{code:"B",min:70,label:"Very Good"},{code:"C+",min:65,label:"Good"},{code:"HC",min:60,label:"Above Average"},{code:"C",min:55,label:"Average"},{code:"LC",min:50,label:"Low Average"},{code:"C-",min:40,label:"Below Average"},{code:"F",min:0,label:"Fail"}];
+const STORE="sc48_results_manager_v2";
+let db={candidates:[]},activeId="",termIndex=0;
+try{const raw=JSON.parse(localStorage.getItem(STORE)||"null");if(raw&&Array.isArray(raw.candidates))db=raw;}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n).toFixed(3);
+const active=()=>db.candidates.find(c=>c.id===activeId);
+function persist(){localStorage.setItem(STORE,JSON.stringify(db));}
+function gradeFor(score){return grades.find(g=>score>=g.min);}
+function parseValue(v){
+ const s=String(v??"").trim().toUpperCase().replace("−","-");
+ if(!s)return null;
+ const g=grades.find(x=>x.code===s);
+ if(g)return {score:g.min,grade:g.code,gradeOnly:true};
+ if(/^\d{1,3}(\.\d{1,3})?$/.test(s)){
+  const n=Number(s);if(n<0||n>100)return {error:"Score must be between 0 and 100."};
+  const score=Number(n.toFixed(3));return {score,grade:gradeFor(score).code,gradeOnly:false};
+ }
+ return {error:"Use a score with up to 3 decimal places, or a valid grade code."};
+}
+function getTerm(i){
+ const c=active();const values=c?.terms?.[i]||{};
+ const rows=terms[i].courses.map((x,j)=>({name:x[0],weight:x[1],raw:values[j]??"",parsed:parseValue(values[j])}));
+ const missing=rows.filter(r=>!r.parsed||r.parsed.error);
+ if(missing.length)return {rows,complete:false,missing};
+ const totalWeight=rows.reduce((a,r)=>a+r.weight,0);
+ const earned=rows.reduce((a,r)=>a+r.weight*r.parsed.score/100,0);
+ const avg=earned/totalWeight*100;
+ return {rows,complete:true,totalWeight,earned,avg,grade:gradeFor(avg)};
+}
+function overall(c){
+ const rs=terms.map((_,i)=>getTermFor(c,i));
+ if(rs.some(r=>!r.complete))return null;
+ const total=rs.reduce((s,r)=>s+r.totalWeight,0),earned=rs.reduce((s,r)=>s+r.earned,0),avg=earned/total*100;
+ return {terms:rs,total,earned,avg,grade:gradeFor(avg)};
+}
+function getTermFor(c,i){
+ const values=c?.terms?.[i]||{};
+ const rows=terms[i].courses.map(x=>null);
+ const detail=terms[i].courses.map((x,j)=>({name:x[0],weight:x[1],raw:values[j]??"",parsed:parseValue(values[j])}));
+ if(detail.some(r=>!r.parsed||r.parsed.error))return {complete:false,rows:detail};
+ const totalWeight=detail.reduce((s,r)=>s+r.weight,0),earned=detail.reduce((s,r)=>s+r.weight*r.parsed.score/100,0),avg=earned/totalWeight*100;
+ return {complete:true,rows:detail,totalWeight,earned,avg,grade:gradeFor(avg)};
+}
+function isAdmin(){return $("adminMode").checked;}
+function canEdit(){const c=active();return !!c&&(!c.submitted||isAdmin());}
+function refreshCandidateSelect(){
+ $("candidateSelect").innerHTML='<option value="">— Select candidate —</option>'+db.candidates.map(c=>`<option value="${esc(c.id)}">${esc(c.bio.name)}${c.bio.number?" · "+esc(c.bio.number):""}${c.submitted?" · SUBMITTED":""}</option>`).join("");
+ $("candidateSelect").value=activeId;
+}
+function setBioForm(){
+ const c=active();$("candName").value=c?.bio.name||"";$("candNumber").value=c?.bio.number||"";$("candService").value=c?.bio.service||"";$("candUnit").value=c?.bio.unit||"";
+ $("candidateMessage").textContent=c?(c.submitted?"Final result submitted. Entries are locked unless administrative editing is enabled.":"Candidate selected. Complete all five terms, then compile the result."):"Create or select a candidate before entering assessment results.";
+}
+function newCandidate(){activeId="";refreshCandidateSelect();setBioForm();render();}
+function saveCandidate(){
+ const bio={name:$("candName").value.trim(),number:$("candNumber").value.trim(),service:$("candService").value.trim(),unit:$("candUnit").value.trim()};
+ if(!bio.name||!bio.number){$("candidateMessage").textContent="Full name and service / identification number are required.";return;}
+ let c=active();
+ if(c){if(c.submitted&&!isAdmin()){$("candidateMessage").textContent="Enable administrative editing to amend submitted biodata.";return;}c.bio=bio;}
+ else{
+  if(db.candidates.some(x=>x.bio.number.toLowerCase()===bio.number.toLowerCase())){$("candidateMessage").textContent="That service / identification number already exists. Select the existing candidate instead.";return;}
+  c={id:"C"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),bio,terms:{},submitted:false,created:new Date().toISOString()};db.candidates.push(c);activeId=c.id;
+ }
+ persist();refreshCandidateSelect();setBioForm();render();$("candidateMessage").textContent="Candidate biodata saved.";
+}
+function deleteCandidate(){
+ const c=active();if(!c)return;
+ if(c.submitted&&!isAdmin()){alert("Enable administrative editing before deleting a submitted candidate.");return;}
+ if(!confirm("Permanently delete this candidate and all their results from this browser?"))return;
+ db.candidates=db.candidates.filter(x=>x.id!==activeId);activeId="";persist();refreshCandidateSelect();setBioForm();render();
+}
+function renderTabs(){
+ $("termTabs").innerHTML=terms.map((t,i)=>`<button data-term="${i}" class="${i===termIndex?"active":""}">${t.name}</button>`).join("");
+ document.querySelectorAll("[data-term]").forEach(b=>b.onclick=()=>{termIndex=Number(b.dataset.term);renderTerm();});
+}
+function metric(label,value){return `<div class="metric"><small>${label}</small><strong>${value}</strong></div>`}
+function renderTerm(){
+ renderTabs();const c=active(),t=terms[termIndex];
+ $("termTitle").textContent=t.name;
+ const r=c?getTerm(termIndex):{rows:t.courses.map(x=>({name:x[0],weight:x[1],raw:"",parsed:null})),complete:false,missing:[]};
+ const editable=canEdit();
+ $("courseRows").innerHTML=r.rows.map((x,j)=>{
+  const p=x.parsed,earned=p&&!p.error?x.weight*p.score/100:null;
+  return `<tr><td>${j+1}</td><td class="course">${esc(x.name)}</td><td>${x.weight}</td><td><input data-score="${j}" value="${esc(x.raw)}" placeholder="Score / grade" ${editable?"":"disabled"}></td><td>${p&&!p.error?fmt(p.score):"—"}</td><td>${p&&!p.error?p.grade:"—"}</td><td>${earned===null?"—":fmt(earned)}</td></tr>`;
+ }).join("");
+ document.querySelectorAll("[data-score]").forEach(el=>el.addEventListener("change",()=>{
+  const c=active();if(!c||!canEdit())return;c.terms[termIndex]=c.terms[termIndex]||{};c.terms[termIndex][el.dataset.score]=el.value.trim();persist();renderTerm();renderRanking();
+ }));
+ $("validation").textContent=!c?"Select or create a candidate first.":r.complete?"All assessments in this term have valid entries.":`${r.missing?.length??r.rows.length} assessment(s) require valid entries.`;
+ $("termMetrics").innerHTML=r.complete?metric("Total weighted points",fmt(r.totalWeight))+metric("Weighted points earned",fmt(r.earned))+metric("Term average",fmt(r.avg)+"%")+metric("Average grade",r.grade.code+" — "+r.grade.label):metric("Assessments completed",`${r.rows.filter(x=>x.parsed&&!x.parsed.error).length} / ${r.rows.length}`)+metric("Possible weighted points",fmt(t.courses.reduce((s,x)=>s+x[1],0)));
+ const locked=c?.submitted&&!isAdmin();
+ $("termStatus").textContent=!c?"Create or select a candidate to begin.":locked?"Submitted record is locked. Enable administrative editing to correct scores.":r.complete?"Term result calculated. Save the term and proceed.":"Enter all assessment scores or grade codes to complete this term.";
+ $("clearTerm").disabled=!c||!editable;$("saveTerm").disabled=!c||!r.complete||!editable;
+ $("nextTerm").disabled=!c||!r.complete||!editable||termIndex===4;
+ $("compile").disabled=!c||!terms.every((_,i)=>getTerm(i).complete)||!editable;
+}
+function renderRanking(){
+ const complete=db.candidates.map(c=>({c,o:getTermForAll(c)})).filter(x=>x.o);
+ complete.sort((a,b)=>b.o.avg-a.o.avg);
+ let rank=0,last=null;
+ $("rankingRows").innerHTML=complete.length?complete.map((x,i)=>{
+  if(last===null||Math.abs(x.o.avg-last)>1e-9)rank=i+1;last=x.o.avg;
+  return `<tr><td>${rank}</td><td>${esc(x.c.bio.name)}</td><td>${esc(x.c.bio.number)}</td><td>${fmt(x.o.avg)}%</td><td>${x.o.grade.code} — ${x.o.grade.label}</td><td>${x.c.submitted?"Submitted":"Complete — not submitted"}</td></tr>`;
+ }).join(""):'<tr><td colspan="6" class="muted">No candidate has completed all five terms yet.</td></tr>';
+}
+function getTermForAll(c){
+ const rs=terms.map((_,i)=>getTermFor(c,i));if(rs.some(x=>!x.complete))return null;
+ const total=rs.reduce((s,x)=>s+x.totalWeight,0),earned=rs.reduce((s,x)=>s+x.earned,0),avg=earned/total*100;
+ return {terms:rs,total,earned,avg,grade:gradeFor(avg)};
+}
+function compileCandidate(){
+ const c=active();if(!c)return;
+ const o=getTermForAll(c);if(!o){alert("Complete every assessment in all five terms before compiling the final result.");return;}
+ if(!isAdmin()&&c.submitted){alert("This result is already submitted. Enable administrative editing to make corrections.");return;}
+ c.submitted=true;c.submittedAt=new Date().toISOString();persist();refreshCandidateSelect();setBioForm();renderTerm();renderRanking();showResult(c,o);
+}
+function showResult(c,o){
+ let html=`<div class="print-title"><h2>AFCSC SENIOR COURSE 48 — INFORMAL RESULT / GRADE TRACKER</h2>
+<p style="border:1px solid #999;padding:8px;font-size:10px"><b>DISCLAIMER:</b> This is an unofficial, informal record and grade-tracking estimate only. It is not an official College result and must not be taken in lieu of official results or grades. The College's exact assessment weightings are not conclusively known and may change at the discretion of the competent authority. Only results issued or confirmed by the College are authoritative.</p></div>
+ <p><b>Candidate:</b> ${esc(c.bio.name)} &nbsp; <b>Service / ID:</b> ${esc(c.bio.number)}<br><b>Service:</b> ${esc(c.bio.service||"—")} &nbsp; <b>Unit / Formation:</b> ${esc(c.bio.unit||"—")}</p>`;
+ o.terms.forEach((r,i)=>{
+  html+=`<div class="term-print"><h3>${terms[i].name}</h3><table><thead><tr><th>No.</th><th>Course / assessment</th><th>Weighted points</th><th>Score (%)</th><th>Grade</th><th>Weighted points earned</th></tr></thead><tbody>`;
+  r.rows.forEach((x,j)=>html+=`<tr><td>${j+1}</td><td>${esc(x.name)}</td><td>${x.weight}</td><td>${fmt(x.parsed.score)}</td><td>${x.parsed.grade}</td><td>${fmt(x.weight*x.parsed.score/100)}</td></tr>`);
+  html+=`</tbody></table><p><b>Total weighted points:</b> ${fmt(r.totalWeight)} &nbsp; <b>Points earned:</b> ${fmt(r.earned)}<br><b>Term average:</b> ${fmt(r.avg)}% &nbsp; <b>Average grade:</b> ${r.grade.code} — ${r.grade.label}</p></div>`;
+ });
+ html+=`<h3>OVERALL COURSE RESULT</h3><p><b>Total weighted points:</b> ${fmt(o.total)}<br><b>Total weighted points earned:</b> ${fmt(o.earned)}<br><b>Overall average:</b> ${fmt(o.avg)}%<br><b>Overall grade:</b> ${o.grade.code} — ${o.grade.label}</p>`;
+ $("finalPreview").innerHTML=html;$("finalPanel").style.display="block";$("finalPanel").scrollIntoView({behavior:"smooth"});
+}
+function download(name,content,type){
+ const blob=new Blob(["\ufeff"+content],{type});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function csvCell(v){return '"'+String(v??"").replace(/"/g,'""')+'"';}
+function exportAll(){
+ const rows=[["Candidate","Service/ID","Service","Unit","Status","Term","Course","Weighted points","Entered value","Score used (%)","Grade","Weighted points earned"]];
+ db.candidates.forEach(c=>terms.forEach((t,i)=>{
+  const r=getTermFor(c,i);(r?.rows||t.courses.map((x,j)=>({name:x[0],weight:x[1],raw:c.terms?.[i]?.[j]??"",parsed:parseValue(c.terms?.[i]?.[j])}))).forEach(x=>{
+   const p=x.parsed;rows.push([c.bio.name,c.bio.number,c.bio.service,c.bio.unit,c.submitted?"Submitted":"Draft",t.name,x.name,x.weight,x.raw,p&&!p.error?fmt(p.score):"",p&&!p.error?p.grade:"",p&&!p.error?fmt(x.weight*p.score/100):""]);
+  });
+ }));
+ rows.push([]);rows.push(["CLASS RANKING","Candidate","Service/ID","Overall average (%)","Grade","Status"]);
+ const ranked=db.candidates.map(c=>({c,o:getTermForAll(c)})).filter(x=>x.o).sort((a,b)=>b.o.avg-a.o.avg);
+ let rank=0,last=null;ranked.forEach((x,i)=>{if(last===null||Math.abs(x.o.avg-last)>1e-9)rank=i+1;last=x.o.avg;rows.push([rank,x.c.bio.name,x.c.bio.number,fmt(x.o.avg),x.o.grade.code,x.c.submitted?"Submitted":"Draft"]);});
+ download("SC48_All_Candidate_Results.csv",rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
+}
+function exportRanking(){
+ const ranked=db.candidates.map(c=>({c,o:getTermForAll(c)})).filter(x=>x.o).sort((a,b)=>b.o.avg-a.o.avg);
+ let rank=0,last=null;const rows=[["Rank","Candidate","Service/ID","Service","Overall average (%)","Grade","Classification","Status"]];
+ ranked.forEach((x,i)=>{if(last===null||Math.abs(x.o.avg-last)>1e-9)rank=i+1;last=x.o.avg;rows.push([rank,x.c.bio.name,x.c.bio.number,x.c.bio.service,fmt(x.o.avg),x.o.grade.code,x.o.grade.label,x.c.submitted?"Submitted":"Draft"]);});
+ download("SC48_Class_Ranking.csv",rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
+}
+$("saveCandidate").onclick=saveCandidate;$("newCandidate").onclick=newCandidate;$("deleteCandidate").onclick=deleteCandidate;
+$("candidateSelect").onchange=()=>{activeId=$("candidateSelect").value;setBioForm();termIndex=0;render();};
+$("adminMode").onchange=()=>{setBioForm();render();};
+$("clearTerm").onclick=()=>{const c=active();if(!c||!canEdit())return;if(confirm("Clear all entries for this term?")){delete c.terms[termIndex];persist();render();}};
+$("saveTerm").onclick=()=>{const r=getTerm(termIndex);if(!r.complete)return;persist();$("termStatus").textContent="Term result saved successfully.";renderRanking();};
+$("nextTerm").onclick=()=>{if(!getTerm(termIndex).complete)return;termIndex=Math.min(4,termIndex+1);renderTerm();};
+$("compile").onclick=compileCandidate;
+$("printPdf").onclick=()=>window.print();$("backToEntry").onclick=()=>$("finalPanel").style.display="none";
+$("exportExcel").onclick=exportAll;$("exportRank").onclick=exportRanking;
+function render(){$("finalPanel").style.display="none";refreshCandidateSelect();setBioForm();renderTerm();renderRanking();}
+render();
+</script></body></html>
