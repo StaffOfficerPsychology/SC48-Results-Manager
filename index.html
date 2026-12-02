@@ -77,6 +77,11 @@ if ("serviceWorker" in navigator) {
 <section class="panel no-print" id="entryPanel">
 <h2 id="termTitle">Term One</h2>
 <p class="hint">Enter a score from 0 to 100 to a maximum of 3 decimal places, or enter a grade code (A, B+, B, C+, HC, C, LC, C−, F). If only a grade is known, the minimum score in that grade band is assigned. The weighted average is calculated from weighted points earned divided by total course weighted points.</p>
+<div class="adminline" style="margin:10px 0;padding:10px;background:#f1f5f9;border-radius:8px">
+<label><input id="weightMode" type="checkbox" style="width:auto;vertical-align:middle"> Edit assessment weighted points</label>
+<button id="resetWeights" type="button">Restore original weights</button>
+</div>
+<p class="hint">When enabled, edit the weighted points directly in the table (up to 3 decimal places). Changes are saved in this browser and apply to every candidate record on this device, including previously submitted results. They do not change the College's official weightings.</p>
 <div class="tabs" id="termTabs"></div>
 <div class="scroll"><table><thead><tr><th>No.</th><th>Course / assessment</th><th>Weighted points</th><th>Input score / grade</th><th>Score used</th><th>Grade</th><th>Weighted points earned</th></tr></thead><tbody id="courseRows"></tbody></table></div>
 <div id="validation" class="bad"></div><div class="metrics" id="termMetrics"></div>
@@ -95,7 +100,7 @@ if ("serviceWorker" in navigator) {
 <div id="finalPreview"></div>
 <div class="actions no-print"><button class="primary" id="printPdf">Print / Save as PDF</button><button id="backToEntry">Return to entries</button></div>
 </section>
-<footer>AFCSC Senior Course 48 · Results Manager · Version 2.0</footer>
+<footer>AFCSC Senior Course 48 · Results Manager · Version 2.1 · Editable assessment weights</footer>
 </div>
 <script>
 const terms=[
@@ -114,6 +119,12 @@ const grades=[{code:"A",min:85,label:"Outstanding"},{code:"B+",min:75,label:"Exc
 const STORE="sc48_results_manager_v2";
 let db={candidates:[]},activeId="",termIndex=0;
 try{const raw=JSON.parse(localStorage.getItem(STORE)||"null");if(raw&&Array.isArray(raw.candidates))db=raw;}catch(e){}
+const WEIGHT_STORE="sc48_results_manager_weights_v1";
+const defaultWeights=terms.map(t=>t.courses.map(x=>x[1]));
+let weights=defaultWeights.map(a=>a.slice());
+try{const saved=JSON.parse(localStorage.getItem(WEIGHT_STORE)||"null");if(Array.isArray(saved))weights=defaultWeights.map((a,i)=>a.map((v,j)=>Number.isFinite(Number(saved?.[i]?.[j]))&&Number(saved[i][j])>=0?Number(saved[i][j]):v));}catch(e){}
+function getWeight(i,j){return Number(weights?.[i]?.[j]??terms[i].courses[j][1]);}
+function saveWeights(){localStorage.setItem(WEIGHT_STORE,JSON.stringify(weights));}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>Number(n).toFixed(3);
@@ -133,7 +144,7 @@ function parseValue(v){
 }
 function getTerm(i){
  const c=active();const values=c?.terms?.[i]||{};
- const rows=terms[i].courses.map((x,j)=>({name:x[0],weight:x[1],raw:values[j]??"",parsed:parseValue(values[j])}));
+ const rows=terms[i].courses.map((x,j)=>({name:x[0],weight:getWeight(i,j),raw:values[j]??"",parsed:parseValue(values[j])}));
  const missing=rows.filter(r=>!r.parsed||r.parsed.error);
  if(missing.length)return {rows,complete:false,missing};
  const totalWeight=rows.reduce((a,r)=>a+r.weight,0);
@@ -150,7 +161,7 @@ function overall(c){
 function getTermFor(c,i){
  const values=c?.terms?.[i]||{};
  const rows=terms[i].courses.map(x=>null);
- const detail=terms[i].courses.map((x,j)=>({name:x[0],weight:x[1],raw:values[j]??"",parsed:parseValue(values[j])}));
+ const detail=terms[i].courses.map((x,j)=>({name:x[0],weight:getWeight(i,j),raw:values[j]??"",parsed:parseValue(values[j])}));
  if(detail.some(r=>!r.parsed||r.parsed.error))return {complete:false,rows:detail};
  const totalWeight=detail.reduce((s,r)=>s+r.weight,0),earned=detail.reduce((s,r)=>s+r.weight*r.parsed.score/100,0),avg=earned/totalWeight*100;
  return {complete:true,rows:detail,totalWeight,earned,avg,grade:gradeFor(avg)};
@@ -191,17 +202,23 @@ function metric(label,value){return `<div class="metric"><small>${label}</small>
 function renderTerm(){
  renderTabs();const c=active(),t=terms[termIndex];
  $("termTitle").textContent=t.name;
- const r=c?getTerm(termIndex):{rows:t.courses.map(x=>({name:x[0],weight:x[1],raw:"",parsed:null})),complete:false,missing:[]};
+ const r=c?getTerm(termIndex):{rows:t.courses.map((x,j)=>({name:x[0],weight:getWeight(termIndex,j),raw:"",parsed:null})),complete:false,missing:[]};
  const editable=canEdit();
  $("courseRows").innerHTML=r.rows.map((x,j)=>{
   const p=x.parsed,earned=p&&!p.error?x.weight*p.score/100:null;
-  return `<tr><td>${j+1}</td><td class="course">${esc(x.name)}</td><td>${x.weight}</td><td><input data-score="${j}" value="${esc(x.raw)}" placeholder="Score / grade" ${editable?"":"disabled"}></td><td>${p&&!p.error?fmt(p.score):"—"}</td><td>${p&&!p.error?p.grade:"—"}</td><td>${earned===null?"—":fmt(earned)}</td></tr>`;
+  return `<tr><td>${j+1}</td><td class="course">${esc(x.name)}</td><td><input data-weight="${j}" type="number" min="0" max="100000" step="0.001" value="${fmt(x.weight)}" ${$("weightMode").checked?"":"disabled"} aria-label="Weighted points for ${esc(x.name)}"></td><td><input data-score="${j}" value="${esc(x.raw)}" placeholder="Score / grade" ${editable?"":"disabled"}></td><td>${p&&!p.error?fmt(p.score):"—"}</td><td>${p&&!p.error?p.grade:"—"}</td><td>${earned===null?"—":fmt(earned)}</td></tr>`;
  }).join("");
+ document.querySelectorAll("[data-weight]").forEach(el=>el.addEventListener("change",()=>{
+  const j=Number(el.dataset.weight),v=String(el.value).trim();
+  if(!/^\d{1,6}(\.\d{1,3})?$/.test(v)||Number(v)<0){alert("Enter a non-negative weighted point value with up to 3 decimal places.");renderTerm();return;}
+  const proposed=weights[termIndex].slice();proposed[j]=Number(Number(v).toFixed(3));if(proposed.reduce((a,b)=>a+b,0)<=0){alert("At least one assessment in a term must have a weighted point value greater than zero.");renderTerm();return;}
+  weights[termIndex][j]=Number(Number(v).toFixed(3));saveWeights();render();
+ }));
  document.querySelectorAll("[data-score]").forEach(el=>el.addEventListener("change",()=>{
   const c=active();if(!c||!canEdit())return;c.terms[termIndex]=c.terms[termIndex]||{};c.terms[termIndex][el.dataset.score]=el.value.trim();persist();renderTerm();renderRanking();
  }));
  $("validation").textContent=!c?"Select or create a candidate first.":r.complete?"All assessments in this term have valid entries.":`${r.missing?.length??r.rows.length} assessment(s) require valid entries.`;
- $("termMetrics").innerHTML=r.complete?metric("Total weighted points",fmt(r.totalWeight))+metric("Weighted points earned",fmt(r.earned))+metric("Term average",fmt(r.avg)+"%")+metric("Average grade",r.grade.code+" — "+r.grade.label):metric("Assessments completed",`${r.rows.filter(x=>x.parsed&&!x.parsed.error).length} / ${r.rows.length}`)+metric("Possible weighted points",fmt(t.courses.reduce((s,x)=>s+x[1],0)));
+ $("termMetrics").innerHTML=r.complete?metric("Total weighted points",fmt(r.totalWeight))+metric("Weighted points earned",fmt(r.earned))+metric("Term average",fmt(r.avg)+"%")+metric("Average grade",r.grade.code+" — "+r.grade.label):metric("Assessments completed",`${r.rows.filter(x=>x.parsed&&!x.parsed.error).length} / ${r.rows.length}`)+metric("Possible weighted points",fmt(t.courses.reduce((s,x,j)=>s+getWeight(termIndex,j),0)));
  const locked=c?.submitted&&!isAdmin();
  $("termStatus").textContent=!c?"Create or select a candidate to begin.":locked?"Submitted record is locked. Enable administrative editing to correct scores.":r.complete?"Term result calculated. Save the term and proceed.":"Enter all assessment scores or grade codes to complete this term.";
  $("clearTerm").disabled=!c||!editable;$("saveTerm").disabled=!c||!r.complete||!editable;
@@ -247,7 +264,7 @@ function csvCell(v){return '"'+String(v??"").replace(/"/g,'""')+'"';}
 function exportAll(){
  const rows=[["Candidate","Service/ID","Service","Unit","Status","Term","Course","Weighted points","Entered value","Score used (%)","Grade","Weighted points earned"]];
  db.candidates.forEach(c=>terms.forEach((t,i)=>{
-  const r=getTermFor(c,i);(r?.rows||t.courses.map((x,j)=>({name:x[0],weight:x[1],raw:c.terms?.[i]?.[j]??"",parsed:parseValue(c.terms?.[i]?.[j])}))).forEach(x=>{
+  const r=getTermFor(c,i);(r?.rows||t.courses.map((x,j)=>({name:x[0],weight:getWeight(i,j),raw:c.terms?.[i]?.[j]??"",parsed:parseValue(c.terms?.[i]?.[j])}))).forEach(x=>{
    const p=x.parsed;rows.push([c.bio.name,c.bio.number,c.bio.service,c.bio.unit,c.submitted?"Submitted":"Draft",t.name,x.name,x.weight,x.raw,p&&!p.error?fmt(p.score):"",p&&!p.error?p.grade:"",p&&!p.error?fmt(x.weight*p.score/100):""]);
   });
  }));
@@ -262,6 +279,8 @@ function exportRanking(){
  ranked.forEach((x,i)=>{if(last===null||Math.abs(x.o.avg-last)>1e-9)rank=i+1;last=x.o.avg;rows.push([rank,x.c.bio.name,x.c.bio.number,x.c.bio.service,fmt(x.o.avg),x.o.grade.code,x.o.grade.label,x.c.submitted?"Submitted":"Draft"]);});
  download("SC48_Class_Ranking.csv",rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 }
+$("weightMode").onchange=()=>renderTerm();
+$("resetWeights").onclick=()=>{if(!confirm("Restore the original default weighted points for all assessments? This will affect calculations for every candidate in this browser."))return;weights=defaultWeights.map(a=>a.slice());saveWeights();render();};
 $("saveCandidate").onclick=saveCandidate;$("newCandidate").onclick=newCandidate;$("deleteCandidate").onclick=deleteCandidate;
 $("candidateSelect").onchange=()=>{activeId=$("candidateSelect").value;setBioForm();termIndex=0;render();};
 $("adminMode").onchange=()=>{setBioForm();render();};
